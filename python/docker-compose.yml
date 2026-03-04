@@ -10,9 +10,16 @@ services:
       # 外部气化预测模型地址（可选，留空则 /api/v1/gas/predict 不可用）
       GAS_SERVICE_URL: ""
     restart: unless-stopped
+    networks:
+      - chem_shared
     healthcheck:
       test: ["CMD", "curl", "-f", "http://localhost:8000/health"]
       interval: 30s
       timeout: 10s
       retries: 3
+
+# 与 chem_portal 内网直连时共用，须先创建: docker network create chem_shared
+networks:
+  chem_shared:
+    external: true
 

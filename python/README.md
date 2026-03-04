@@ -57,6 +57,23 @@ docker compose up -d
 
 默认会构建并启动 `coal-blend-api` 容器，端口映射 `8000:8000`。
 
+**与 chem_portal 内网直连（VPS）**：本仓库 `docker-compose.yml` 已加入外部网络 `chem_shared`，与 chem_portal 共用该网络后，门户可通过 `http://coal-blend-api:8000/api/v1` 直连本服务。VPS 端操作顺序：
+
+```bash
+# 1. 创建共享网络（仅首次执行一次）
+docker network create chem_shared
+
+# 2. 先启动本仓库（coalmix 后端）
+cd /path/to/coalmix/python
+docker compose build
+docker compose up -d
+
+# 3. 再启动 chem_portal
+cd /path/to/chem_portal
+docker compose build
+docker compose up -d
+```
+
 环境变量：
 
 - `GAS_SERVICE_URL`：可选，配置外部气化预测模型服务地址（不配置时 `/api/v1/gas/predict` 会返回 503）。
