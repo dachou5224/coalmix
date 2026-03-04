@@ -1,0 +1,18 @@
+version: "3.9"
+
+services:
+  coal-blend-api:
+    build: .
+    container_name: coal-blend-api
+    ports:
+      - "8000:8000"
+    environment:
+      # 外部气化预测模型地址（可选，留空则 /api/v1/gas/predict 不可用）
+      GAS_SERVICE_URL: ""
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+

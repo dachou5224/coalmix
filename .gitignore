@@ -22,3 +22,17 @@
 # virtual machine crash logs, see http://www.java.com/en/download/help/error_hotspot.xml
 hs_err_pid*
 replay_pid*
+
+# Python
+.venv/
+__pycache__/
+*.pyc
+*.pyo
+.env
+.env.local
+# 忽略其他 pkl；灰熔点运行时模型需提交以便 VPS pull 后可直接运行（下方为白名单）
+*.pkl
+!python/app/core/ash_fusion/runtime_model/*.pkl
+
+# Archive (reference code, not for deployment)
+_archive/

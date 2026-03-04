@@ -1,0 +1,301 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0"
+    />
+    <title>配煤计算工具 · Coalmix</title>
+    <link
+      rel="stylesheet"
+      href="assets/styles.css"
+    />
+    <!-- 可选：在部署时通过 window.COALMIX_API_BASE 覆盖 API 地址 -->
+    <script>
+      // 本地开发：前端在 5501，后端 FastAPI 在 8000
+      window.COALMIX_API_BASE = "http://127.0.0.1:8000/api/v1";
+    </script>
+  </head>
+  <body>
+    <header class="site-header">
+      <div class="container">
+        <h1 class="site-title">配煤计算工具 · Coalmix</h1>
+        <p class="site-subtitle">
+          轻量级配煤计算 / 基准换算前端界面（后端基于 FastAPI）
+        </p>
+        <div class="api-info">
+          当前 API 根地址：
+          <code id="api-base-display"></code>
+        </div>
+      </div>
+    </header>
+
+    <nav class="tabs-nav">
+      <div class="container tabs-container">
+        <button
+          type="button"
+          class="tab-button active"
+          data-target="tab-blend"
+        >
+          配煤计算
+        </button>
+      </div>
+    </nav>
+
+    <main class="site-main">
+      <div class="container">
+        <!-- 配煤计算 + 基准换算 -->
+        <section
+          id="tab-blend"
+          class="tab-panel active"
+        >
+          <h2>配煤计算</h2>
+          <p class="panel-desc">
+            输入 2~5 种煤的煤质指标和配比，调用
+            <code>/api/v1/blend/calculate</code>，计算混煤后的综合指标。
+          </p>
+
+          <div
+            id="blend-error"
+            class="alert alert-error hidden"
+          ></div>
+
+          <form
+            id="blend-form"
+            class="card"
+          >
+            <div class="form-row">
+              <label for="blend-name">混煤名称</label>
+              <input
+                type="text"
+                id="blend-name"
+                name="blend_name"
+                placeholder="例如：A+B混煤"
+              />
+            </div>
+
+            <div class="coal-list-header">
+              <h3>煤种列表（2~5 种）</h3>
+              <div class="coal-list-actions">
+                <button
+                  type="button"
+                  id="add-coal-btn"
+                  class="btn-secondary"
+                >
+                  添加煤种
+                </button>
+              </div>
+            </div>
+
+            <div
+              id="coal-list"
+              class="coal-list"
+            >
+              <!-- 动态插入煤种行 -->
+            </div>
+
+            <div class="form-actions">
+              <label class="checkbox-inline">
+                <input type="checkbox" id="enable-ash-fusion" />
+                对混煤预测灰熔点
+              </label>
+              <button
+                type="submit"
+                class="btn-primary"
+              >
+                计算混煤指标
+              </button>
+            </div>
+          </form>
+
+          <div
+            id="blend-result"
+            class="card result-card hidden"
+          >
+            <h3>计算结果</h3>
+            <div id="blend-meta" class="blend-result-meta"></div>
+            <div id="blend-result-sections" class="blend-result-sections">
+              <!-- 由 JS 按工业分析/元素分析/灰组成/灰熔点等分组渲染 -->
+            </div>
+          </div>
+
+          <section class="card ash-fusion-section">
+            <h3>灰熔点预测</h3>
+            <p class="panel-desc">
+              根据灰组成（SiO2、Al2O3、Fe2O3 等）调用内嵌模型预测灰熔融温度 DT / ST / HT / FT（℃）。请先在上方煤种中填写灰组成后，选择对应煤种进行预测。
+            </p>
+            <div
+              id="ash-fusion-error"
+              class="alert alert-error hidden"
+            ></div>
+            <div class="ash-fusion-actions">
+              <button
+                type="button"
+                id="ash-fusion-btn-1"
+                class="btn-secondary"
+              >
+                对煤种 1 预测灰熔点
+              </button>
+              <button
+                type="button"
+                id="ash-fusion-btn-2"
+                class="btn-secondary"
+              >
+                对煤种 2 预测灰熔点
+              </button>
+            </div>
+            <div
+              id="ash-fusion-result"
+              class="card result-card hidden"
+            >
+              <h4>预测结果</h4>
+              <p id="ash-fusion-coal-name" class="ash-fusion-meta"></p>
+              <table class="result-table">
+                <tbody>
+                  <tr><th>DT (变形温度) ℃</th><td id="ash-result-dt"></td></tr>
+                  <tr><th>ST (软化温度) ℃</th><td id="ash-result-st"></td></tr>
+                  <tr><th>HT (半球温度) ℃</th><td id="ash-result-ht"></td></tr>
+                  <tr><th>FT (流动温度) ℃</th><td id="ash-result-ft"></td></tr>
+                </tbody>
+              </table>
+              <p id="ash-fusion-model-note" class="ash-fusion-note"></p>
+            </div>
+          </section>
+
+          <section class="card">
+            <h3>煤质基准换算</h3>
+            <p class="panel-desc">
+              在此对任意数值进行 ad / ar / d / daf 之间的基准换算（调用
+              <code>/api/v1/convert</code> 接口）。
+            </p>
+
+            <div
+              id="convert-error"
+              class="alert alert-error hidden"
+            ></div>
+
+            <form
+              id="convert-form"
+              class="convert-form"
+            >
+              <div class="form-row">
+                <label for="convert-value">待换算数值</label>
+                <input
+                  type="number"
+                  step="0.01"
+                  id="convert-value"
+                  required
+                />
+              </div>
+              <div class="form-row form-row-inline">
+                <div>
+                  <label for="from-basis">原基准</label>
+                  <select id="from-basis">
+                    <option value="ad">ad</option>
+                    <option value="daf">daf</option>
+                    <option value="d">d</option>
+                  </select>
+                </div>
+                <div>
+                  <label for="to-basis">目标基准</label>
+                  <select id="to-basis">
+                    <option value="ad">ad</option>
+                    <option value="ar">ar</option>
+                    <option value="daf">daf</option>
+                    <option value="d">d</option>
+                  </select>
+                </div>
+              </div>
+
+              <div class="form-row form-row-inline">
+                <div>
+                  <label for="mad">Mad (%)</label>
+                  <input
+                    type="number"
+                    step="0.01"
+                    id="mad"
+                    placeholder="空干基水分"
+                  />
+                </div>
+                <div>
+                  <label for="mt">Mt (%)</label>
+                  <input
+                    type="number"
+                    step="0.01"
+                    id="mt"
+                    placeholder="全水分（ad→ar 时必填）"
+                  />
+                </div>
+                <div>
+                  <label for="ash-ad">Ad (%)</label>
+                  <input
+                    type="number"
+                    step="0.01"
+                    id="ash-ad"
+                    placeholder="灰分（涉及 daf 时必填）"
+                  />
+                </div>
+              </div>
+
+              <div class="form-actions">
+                <button
+                  type="submit"
+                  class="btn-secondary"
+                >
+                  计算换算结果
+                </button>
+              </div>
+            </form>
+
+            <div
+              id="convert-result"
+              class="card result-card hidden"
+            >
+              <h4>换算结果</h4>
+              <p>
+                原值：
+                <code id="convert-original"></code>
+                ，从
+                <code id="convert-from"></code>
+                转到
+                <code id="convert-to"></code>
+              </p>
+              <p>
+                换算后数值：
+                <strong id="convert-value-result"></strong>
+              </p>
+            </div>
+          </section>
+        </section>
+      </div>
+    </main>
+
+    <footer class="site-footer">
+      <div class="container">
+        <p>
+          后端文档：
+          <a
+            href="/docs"
+            target="_blank"
+            rel="noopener noreferrer"
+            >/docs</a
+          >
+          |
+          <a
+            href="/redoc"
+            target="_blank"
+            rel="noopener noreferrer"
+            >/redoc</a
+          >
+        </p>
+        <p class="footer-note">
+          本工具仅用于学习与个人使用，请在了解煤质指标含义的前提下使用结果。
+        </p>
+      </div>
+    </footer>
+
+    <script src="assets/app.js"></script>
+  </body>
+</html>
+
