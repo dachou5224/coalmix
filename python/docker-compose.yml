@@ -13,7 +13,8 @@ services:
     networks:
       - chem_shared
     healthcheck:
-      test: ["CMD", "curl", "-f", "http://localhost:8000/health"]
+      # python:3.9-slim 无 curl；用标准库探测，避免误标 unhealthy
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health')"]
       interval: 30s
       timeout: 10s
       retries: 3
@@ -22,4 +23,3 @@ services:
 networks:
   chem_shared:
     external: true
-
